@@ -114,7 +114,7 @@ export const Ono: React.FC<{
 export const Caption: React.FC<{
   text: string; at?: number; x?: number; y: number; w?: number; rot?: number;
   size?: number; bg?: string; color?: string;
-}> = ({text, at = 8, x = 60, y, w = 960, rot = -1, size = 46, bg = '#ffe14d', color = '#111'}) => {
+}> = ({text, at = 8, x = 60, y, w = 960, rot = -1, size = 46, bg = '#e6dcc0', color = '#150a08'}) => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
   if (f < at) return null;
@@ -138,5 +138,23 @@ export const Caption: React.FC<{
   );
 };
 
-export const Logo: React.FC = () => null;
+export const Fog: React.FC<{opacity?: number; speed?: number}> = ({opacity = 0.3, speed = 0.6}) => {
+  const f = useCurrentFrame();
+  return (
+    <>
+      {[0, 1].map((i) => (
+        <div
+          key={i}
+          style={{
+            position: 'absolute', inset: 0, mixBlendMode: 'screen', opacity: opacity * (i ? 0.7 : 1),
+            backgroundImage: `url(${staticFile('assets/images/fog.png')})`,
+            backgroundSize: i ? '1900px 1900px' : '1400px 1400px',
+            backgroundPosition: `${(i ? -1 : 1) * f * speed * (i ? 0.7 : 1.2) + i * 300}px ${f * speed * 0.3 + i * 500}px`,
+          }}
+        />
+      ))}
+    </>
+  );
+};
+
 export {Img};

@@ -130,3 +130,45 @@ pulse = np.sin(2 * np.pi * 36 * tt) * (np.sin(2 * np.pi * 1.1 * tt) > 0.2) * np.
 mus = (dr * 0.7 + pad * 3.0 + metal + pulse) * np.minimum(1, tt / 1.5) * np.minimum(1, (d - tt) / 1.5)
 save(f"{OUT_MUS}/drone.wav", mus, 0.8)
 print("audio ok")
+
+
+# ================= Extras de terror =================
+def bp(x, lo, hi):
+    return lp(hp(x, lo), hi)
+
+# riser de tensión (4.5 s): tonos disonantes con trémolo que suben + ruido filtrado
+d = 4.5; tt = t(d)
+k = tt / d
+f1 = 220 * (1 + 1.2 * k ** 2); f2 = f1 * 1.0595 * 1.5  # intervalo disonante
+ph1 = 2 * np.pi * np.cumsum(f1) / SR; ph2 = 2 * np.pi * np.cumsum(f2) / SR
+trem = 0.5 + 0.5 * np.sin(2 * np.pi * (4 + 14 * k) * tt)
+ris = (np.sin(ph1) + 0.8 * np.sin(ph2)) * trem * 0.6 + bp(noise(d), 500, 6000) * (k ** 2) * 1.2
+ris += np.sin(2 * np.pi * (30 + 40 * k) * tt) * 1.0
+ris *= np.minimum(1, tt / 0.8) * np.minimum(1, (d - tt) * 20)
+save(f"{OUT_SFX}/riser.wav", ris)
+
+# tinnitus tras el choque (3 s)
+d = 3.0; tt = t(d)
+tin = (np.sin(2 * np.pi * 4200 * tt) + 0.6 * np.sin(2 * np.pi * 5300 * tt)) * np.exp(-tt * 0.5)
+tin *= np.minimum(1, tt * 20)
+save(f"{OUT_SFX}/tinnitus.wav", fade(tin, 60), 0.5)
+
+# susurros (2.6 s): ruido con formantes y envolvente silábica
+d = 2.6; tt = t(d)
+base = bp(noise(d), 1800, 5500) + 0.6 * bp(noise(d), 800, 1500)
+syl = np.zeros_like(tt)
+for s0 in (0.1, 0.55, 1.05, 1.5, 2.0):
+    m = (tt > s0) & (tt < s0 + 0.35)
+    syl[m] = np.sin(np.pi * (tt[m] - s0) / 0.35) ** 2 * rng.uniform(0.5, 1)
+save(f"{OUT_SFX}/whispers.wav", fade(base * syl), 0.7)
+
+# susto final: grito distorsionado + golpe (1.4 s)
+d = 1.4; tt = t(d)
+f = 900 + 1800 * np.exp(-tt * 3) + 200 * np.sin(2 * np.pi * 30 * tt)
+ph = 2 * np.pi * np.cumsum(f) / SR
+scr = np.tanh(4 * (np.sin(ph) + 0.6 * np.sin(2.01 * ph) + 0.4 * np.sin(3.03 * ph)))
+scr += bp(noise(d), 1200, 7000) * 0.8
+scr *= np.exp(-tt * 1.8) * np.minimum(1, tt * 400)
+scr += np.sin(2 * np.pi * (60 * np.exp(-tt * 5) + 30) * tt) * np.exp(-tt * 4) * 2.5
+save(f"{OUT_SFX}/scare.wav", fade(np.tanh(scr * 0.8)), 0.95)
+print("extras ok")

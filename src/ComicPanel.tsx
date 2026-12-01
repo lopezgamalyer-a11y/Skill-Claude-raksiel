@@ -20,11 +20,13 @@ export const ComicPanel: React.FC<{
   brightness?: number;
   contrast?: number;
   sat?: number;
+  flicker?: number;
+  glitches?: Shake[];
   blur?: number; // intensidad del motion blur direccional (whip pan)
   fadeIn?: number;
   id: string;
   imageSrc?: string;
-}> = ({box, segs, shakes = [], tilt = 0, blackUntil = 0, brightness = 1, contrast = 1.25, sat = 0.9, blur = 0, fadeIn = 0, id, imageSrc}) => {
+}> = ({box, segs, shakes = [], tilt = 0, blackUntil = 0, brightness = 1, contrast = 1.25, sat = 0.9, blur = 0, flicker = 0, glitches = [], fadeIn = 0, id, imageSrc}) => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
 
@@ -67,6 +69,18 @@ export const ComicPanel: React.FC<{
     }
   }
 
+  // Parpadeo de luz (lámpara defectuosa) determinista
+  let br = brightness;
+  if (flicker > 0) {
+    const slow = 0.85 + 0.15 * Math.sin(f * 0.37) * Math.sin(f * 0.11);
+    const dip = random(`fl${Math.floor(f / 2)}`) > 0.86 ? 1 - flicker * (0.5 + 0.5 * random(`fd${f}`)) : 1;
+    br = brightness * slow * dip;
+  }
+  // Glitch: aberración cromática + salto lateral
+  let gl = 0;
+  for (const g of glitches) if (f >= g.at && f < g.at + g.dur) gl = Math.max(gl, g.amp * (random(`gl${f}`) > 0.3 ? 1 : 0.3));
+  if (gl > 0) sx += (random(`gsx${f}`) - 0.5) * gl * 3;
+
   const tx = box.w / 2 - cam.cx * cam.s + sx;
   const ty = box.h / 2 - cam.cy * cam.s + sy;
 
@@ -95,7 +109,7 @@ export const ComicPanel: React.FC<{
             style={{
               position: 'absolute', left: 0, top: 0, width: SRC_W * UP, height: SRC_H * UP,
               transformOrigin: '0 0', transform: `translate(${tx}px, ${ty}px) scale(${cam.s / UP})`,
-              filter: `${bx > 0.5 ? `url(#mb-${id}) ` : ''}contrast(${contrast}) saturate(${sat}) brightness(${brightness})`,
+              filter: `${bx > 0.5 ? `url(#mb-${id}) ` : ''}contrast(${contrast}) saturate(${sat}) brightness(${br})${gl > 0 ? ` drop-shadow(${gl * 0.5}px 0 0 rgba(255,0,0,.75)) drop-shadow(${-gl * 0.5}px 0 0 rgba(0,255,255,.6))` : ''}`,
               willChange: 'transform',
             }}
           >
